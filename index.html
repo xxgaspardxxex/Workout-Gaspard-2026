@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>SW Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0e0e;--s1:#181818;--s2:#222;--b1:#2a2a2a;--b2:#333;--t1:#f0f0f0;--t2:#999;--t3:#555;--green:#4ade80;--gdim:#1a3a26;--gbord:#2d5c3f;--amber:#fbbf24;--blue:#60a5fa;--red:#f87171;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);color:var(--t1);font-family:var(--sans)}
+body{max-width:480px;margin:0 auto;padding:0 0 100px}
+.header{padding:20px 20px 0;display:flex;align-items:flex-start;justify-content:space-between}
+.header-left h1{font-family:var(--mono);font-size:11px;color:var(--t3);letter-spacing:.12em;text-transform:uppercase}
+.week-badge{font-family:var(--mono);font-size:30px;font-weight:400;color:var(--t1);line-height:1.1;margin-top:2px}
+.header-right{display:flex;gap:8px;margin-top:4px}
+.icon-btn{background:none;border:1px solid var(--b1);border-radius:8px;color:var(--t3);font-size:16px;width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.toggle-wrap{padding:14px 20px 0}
+.toggle{display:flex;background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:3px;gap:3px}
+.tog{flex:1;padding:9px;border:none;border-radius:7px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.05em;cursor:pointer;background:transparent;color:var(--t3);transition:all .15s}
+.tog.active{background:var(--s2);color:var(--t1);border:1px solid var(--b2)}
+.finisher-toggle{margin:14px 20px 0;display:flex;background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:3px;gap:3px}
+.ft-btn{flex:1;padding:8px 6px;border:none;border-radius:7px;font-family:var(--mono);font-size:11px;cursor:pointer;background:transparent;color:var(--t3);transition:all .15s;text-align:center}
+.ft-btn.active{background:var(--s2);color:var(--t1);border:1px solid var(--b2)}
+.prog-wrap{padding:14px 20px 0}
+.prog-top{display:flex;justify-content:space-between;margin-bottom:6px}
+.prog-count{font-family:var(--mono);font-size:12px;color:var(--t2)}
+.prog-pct{font-family:var(--mono);font-size:12px;color:var(--green)}
+.prog-bg{height:2px;background:var(--b1);border-radius:1px}
+.prog-fill{height:2px;background:var(--green);border-radius:1px;transition:width .4s}
+.reps-row{display:flex;gap:6px;padding:12px 20px 0;flex-wrap:wrap}
+.rep-pill{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--b2);color:var(--t2);background:var(--s1)}
+.bloc-label{font-family:var(--mono);font-size:10px;color:var(--t3);letter-spacing:.12em;text-transform:uppercase;padding:18px 20px 8px}
+.serie{display:flex;align-items:center;gap:12px;padding:13px 20px;cursor:pointer;border-bottom:1px solid var(--b1);transition:background .1s;user-select:none}
+.serie:active{background:var(--s1)}
+.serie.done{background:var(--gdim);border-bottom-color:var(--gbord)}
+.sdot{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--t3);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--mono);font-size:11px;color:var(--t3)}
+.serie.done .sdot{border-color:var(--green);background:var(--gdim);color:var(--green)}
+.sbody{flex:1}
+.sname{font-size:15px;font-weight:500;color:var(--t1)}
+.serie.done .sname{color:var(--green)}
+.ssub{font-family:var(--mono);font-size:12px;color:var(--t2);margin-top:2px}
+.serie.done .ssub{color:var(--green);opacity:.7}
+.srest{font-family:var(--mono);font-size:11px;color:var(--t3);flex-shrink:0}
+.finisher-bloc{margin:0 20px;background:var(--s1);border:1px solid var(--b2);border-radius:12px;overflow:hidden}
+.fin-row{display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;border-bottom:1px solid var(--b1);transition:background .1s;user-select:none}
+.fin-row:last-child{border-bottom:none}
+.fin-row.done{background:var(--gdim)}
+.done-banner{display:none;margin:16px 20px 0;background:var(--gdim);border:1px solid var(--gbord);border-radius:12px;padding:14px 16px}
+.done-banner.show{display:block}
+.done-title{font-family:var(--mono);font-size:11px;color:var(--green);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.done-sub{font-size:13px;color:var(--t2)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:flex-end;justify-content:center}
+.overlay.show{display:flex}
+.panel{background:var(--s1);border:1px solid var(--b2);border-radius:16px 16px 0 0;padding:20px 20px 48px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.panel-title{font-family:var(--mono);font-size:12px;color:var(--t2);letter-spacing:.1em;text-transform:uppercase}
+.close-btn{background:none;border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:14px;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sp-section{font-family:var(--mono);font-size:10px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;margin-top:20px}
+.re-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--s2);border-radius:10px;margin-bottom:6px}
+.re-label{font-size:14px;font-weight:500;color:var(--t1)}
+.re-controls{display:flex;align-items:center;gap:8px}
+.re-btn{background:none;border:1px solid var(--b2);border-radius:6px;color:var(--t2);font-size:16px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:var(--mono)}
+.re-val{font-family:var(--mono);font-size:15px;color:var(--t1);min-width:28px;text-align:center}
+.divider{height:1px;background:var(--b1);margin:20px 0}
+.week-ctrl{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--s2);border-radius:10px;margin-bottom:6px}
+.wc-label{font-size:14px;font-weight:500;color:var(--t1)}
+.wc-sub{font-family:var(--mono);font-size:11px;color:var(--t3);margin-top:2px}
+.wc-btns{display:flex;gap:6px}
+.wc-btn{font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:7px;cursor:pointer;border:1px solid var(--b2);background:var(--s1);color:var(--t2)}
+.wc-btn.green{border-color:var(--gbord);color:var(--green)}
+.wc-btn.red{border-color:#4a2020;color:var(--red)}
+.prog-opt{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:var(--s2);border:1px solid var(--b2);border-radius:10px;cursor:pointer;margin-bottom:6px}
+.po-label{font-size:14px;font-weight:500;color:var(--t1)}
+.po-sub{font-family:var(--mono);font-size:11px;color:var(--t2);margin-top:2px}
+.po-badge{font-family:var(--mono);font-size:12px;color:var(--green)}
+.free-section{padding:0 20px}
+.free-card{background:var(--s1);border:1px solid var(--b2);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.free-card.hl{border-color:var(--amber)}
+.free-ex{font-size:15px;font-weight:500;color:var(--t1)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;border-radius:20px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.tag.demi{color:var(--blue);border:1px solid #1e3a5f}
+.tag.echec{color:var(--red);border:1px solid #4a1f1f}
+.free-badge{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--amber);border:1px solid var(--amber);border-radius:20px;padding:2px 8px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <h1>SW Tracker</h1>
+    <div class="week-badge" id="week-badge">S01</div>
+  </div>
+  <div class="header-right">
+    <button class="icon-btn" onclick="resetSession()">↺</button>
+    <button class="icon-btn" onclick="openSettings()">⚙</button>
+  </div>
+</div>
+
+<div class="toggle-wrap">
+  <div class="toggle">
+    <button class="tog active" onclick="switchMode('45')">45 MIN</button>
+    <button class="tog" onclick="switchMode('30')">30 MIN</button>
+  </div>
+</div>
+
+<div id="view-45">
+  <div class="finisher-toggle">
+    <button class="ft-btn active" id="ft-normal" onclick="setFinisher('normal')">Gainage + Pompes ×reps</button>
+    <button class="ft-btn" id="ft-echec" onclick="setFinisher('echec')">Pompes échec</button>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-top">
+      <span class="prog-count" id="prog-count">0 / 15</span>
+      <span class="prog-pct" id="prog-pct">0%</span>
+    </div>
+    <div class="prog-bg"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="reps-row" id="reps-row"></div>
+  <div id="series-container"></div>
+  <div class="done-banner" id="done-banner">
+    <div class="done-title">Séance terminée</div>
+    <div class="done-sub">Ouvre ⚙ quand tu es prêt à passer à la semaine suivante.</div>
+  </div>
+</div>
+
+<div id="view-30" style="display:none">
+  <div class="free-section">
+    <div class="bloc-label" style="padding-left:0;padding-top:20px">Bloc 1 — Tractions</div>
+    <div class="free-card"><div class="free-ex">Tractions <span class="tag demi">demi-échec</span></div></div>
+    <div class="free-card"><div class="free-ex">Tractions <span class="tag demi">demi-échec</span></div></div>
+    <div class="bloc-label" style="padding-left:0">Bloc 2 — Alterné</div>
+    <div class="free-card"><div class="free-ex">Dips <span class="tag demi">demi-échec</span></div></div>
+    <div class="free-card"><div class="free-ex">Tractions <span class="tag echec">échec</span></div></div>
+    <div class="free-card"><div class="free-ex">Dips <span class="tag echec">échec</span></div></div>
+    <div class="free-card"><div class="free-ex">Pompes <span class="tag demi">demi-échec</span></div></div>
+    <div class="free-card"><div class="free-ex">Dips <span class="tag echec">échec</span></div></div>
+    <div class="free-card"><div class="free-ex">Australian <span class="tag echec">échec</span></div></div>
+    <div class="bloc-label" style="padding-left:0">Finisher</div>
+    <div class="free-card hl">
+      <div class="free-ex">Pompes <span class="tag echec">échec</span></div>
+      <div class="free-badge">toujours en dernier</div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS OVERLAY -->
+<div class="overlay" id="settings-overlay" onclick="if(event.target===this)closeSettings()">
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Paramètres</span>
+      <button class="close-btn" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="sp-section" style="margin-top:0">Reps actuelles</div>
+    <div id="rep-editors"></div>
+    <div class="divider"></div>
+    <div class="sp-section">Semaine</div>
+    <div class="week-ctrl">
+      <div>
+        <div class="wc-label" id="sp-week-label">Semaine 1</div>
+        <div class="wc-sub">changer de semaine</div>
+      </div>
+      <div class="wc-btns">
+        <button class="wc-btn red" onclick="changeWeek(-1)">← préc.</button>
+        <button class="wc-btn green" onclick="openProg()">suiv. →</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="sp-section">Séance</div>
+    <div class="week-ctrl" style="cursor:pointer" onclick="resetSession();closeSettings()">
+      <div>
+        <div class="wc-label">Reset séance</div>
+        <div class="wc-sub">remet toutes les séries à zéro</div>
+      </div>
+      <span style="color:var(--t3);font-size:18px">↺</span>
+    </div>
+  </div>
+</div>
+
+<!-- PROG OVERLAY -->
+<div class="overlay" id="prog-overlay" onclick="if(event.target===this)closeProg()">
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Semaine suivante</span>
+      <button class="close-btn" onclick="closeProg()">✕</button>
+    </div>
+    <div style="font-size:13px;color:var(--t2);margin-bottom:16px;line-height:1.5">Comment s'est passée cette semaine ?</div>
+    <div id="prog-btns"></div>
+    <button style="width:100%;margin-top:10px;padding:12px;background:none;border:1px solid var(--b1);border-radius:10px;font-family:var(--mono);font-size:12px;color:var(--t3);cursor:pointer" onclick="closeProg()">Annuler</button>
+  </div>
+</div>
+
+<script>
+const KEY='sw_v4';
+const RESTS={traction:'90s',dips:'90s',pompes:'60s',australian:'60s',gainage:''};
+const BASE={traction:6,dips:10,australian:10,pompes:20};
+const STEPS={traction:1,dips:1,australian:1,pompes:5};
+const NAMES={traction:'Tractions',dips:'Dips',australian:'Australian',pompes:'Pompes',gainage:'Gainage'};
+
+const STRUCTURE=[
+  {bloc:'Bloc 1 — Tractions',items:[{ex:'traction'},{ex:'traction'}]},
+  {bloc:'Bloc 2',items:[
+    {ex:'traction'},{ex:'dips'},{ex:'traction'},{ex:'pompes'},
+    {ex:'dips'},{ex:'pompes'},{ex:'traction'},{ex:'dips'},
+    {ex:'australian'},{ex:'dips'},{ex:'australian'}
+  ]},
+  {bloc:'Finisher',finisher:true,items:[{ex:'pompes',finisher:true},{ex:'gainage',finisher:true}]}
+];
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return{};}}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+
+let st=load();
+if(!st.week)st.week=1;
+if(!st.reps)st.reps={...BASE};
+if(!st.done)st.done=[];
+if(!st.fm)st.fm='normal';
+
+function getReps(ex){return ex==='gainage'?'60s':st.reps[ex]||BASE[ex];}
+
+function totalSeries(){
+  let t=0;
+  STRUCTURE.forEach(b=>{
+    if(b.finisher)t+=st.fm==='echec'?1:b.items.length;
+    else t+=b.items.length;
+  });
+  return t;
+}
+
+function render(){
+  document.getElementById('week-badge').textContent='S'+String(st.week).padStart(2,'0');
+  document.getElementById('sp-week-label').textContent='Semaine '+st.week;
+  document.getElementById('ft-normal').classList.toggle('active',st.fm==='normal');
+  document.getElementById('ft-echec').classList.toggle('active',st.fm==='echec');
+
+  document.getElementById('reps-row').innerHTML=
+    ['traction','dips','australian','pompes'].map(ex=>
+      `<div class="rep-pill">${NAMES[ex]} ×${getReps(ex)}</div>`).join('');
+
+  const c=document.getElementById('series-container');
+  c.innerHTML='';
+  let gi=0;
+  const ec={};
+
+  STRUCTURE.forEach(bloc=>{
+    const lbl=document.createElement('div');
+    lbl.className='bloc-label';
+    lbl.textContent=bloc.bloc;
+    c.appendChild(lbl);
+
+    if(bloc.finisher){
+      const wrap=document.createElement('div');
+      wrap.className='finisher-bloc';
+      if(st.fm==='echec'){
+        const idx=gi;
+        const done=st.done.includes(idx);
+        if(!ec.pompes)ec.pompes=0; ec.pompes++;
+        const row=document.createElement('div');
+        row.className='fin-row'+(done?' done':'');
+        row.innerHTML=`<div class="sdot">${done?'✓':ec.pompes}</div><div class="sbody"><div class="sname">Pompes</div><div class="ssub">jusqu'à l'échec</div></div>`;
+        row.onclick=()=>toggle(idx);
+        wrap.appendChild(row);
+        gi++;
+      } else {
+        bloc.items.forEach(item=>{
+          const idx=gi;
+          const done=st.done.includes(idx);
+          if(!ec[item.ex])ec[item.ex]=0; ec[item.ex]++;
+          const row=document.createElement('div');
+          row.className='fin-row'+(done?' done':'');
+          const detail=item.ex==='gainage'?'60s':`${getReps(item.ex)} reps`;
+          row.innerHTML=`<div class="sdot">${done?'✓':ec[item.ex]}</div><div class="sbody"><div class="sname">${NAMES[item.ex]}</div><div class="ssub">${detail}</div></div>`;
+          row.onclick=()=>toggle(idx);
+          wrap.appendChild(row);
+          gi++;
+        });
+      }
+      c.appendChild(wrap);
+    } else {
+      bloc.items.forEach(item=>{
+        const idx=gi;
+        const done=st.done.includes(idx);
+        if(!ec[item.ex])ec[item.ex]=0; ec[item.ex]++;
+        const row=document.createElement('div');
+        row.className='serie'+(done?' done':'');
+        const rest=RESTS[item.ex];
+        row.innerHTML=`<div class="sdot">${done?'✓':ec[item.ex]}</div>
+          <div class="sbody"><div class="sname">${NAMES[item.ex]}</div><div class="ssub">${getReps(item.ex)} reps</div></div>
+          ${rest?`<div class="srest">repos ${rest}</div>`:''}`;
+        row.onclick=()=>toggle(idx);
+        c.appendChild(row);
+        gi++;
+      });
+    }
+  });
+
+  const total=totalSeries();
+  const done=st.done.length;
+  const pct=Math.round(done/total*100);
+  document.getElementById('prog-count').textContent=done+' / '+total;
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('done-banner').classList.toggle('show',done===total);
+
+  renderRepEditors();
+}
+
+function renderRepEditors(){
+  const el=document.getElementById('rep-editors');
+  if(!el)return;
+  el.innerHTML=['traction','dips','australian','pompes'].map(ex=>`
+    <div class="re-row">
+      <div class="re-label">${NAMES[ex]}</div>
+      <div class="re-controls">
+        <button class="re-btn" onclick="adjustRep('${ex}',-1)">−</button>
+        <div class="re-val" id="rev-${ex}">${getReps(ex)}</div>
+        <button class="re-btn" onclick="adjustRep('${ex}',1)">+</button>
+      </div>
+    </div>`).join('');
+}
+
+function adjustRep(ex,delta){
+  st.reps[ex]=Math.max(1,(st.reps[ex]||BASE[ex])+delta);
+  save(st);
+  const el=document.getElementById('rev-'+ex);
+  if(el)el.textContent=st.reps[ex];
+  render();
+}
+
+function toggle(idx){
+  st.done=st.done.includes(idx)?st.done.filter(d=>d!==idx):[...st.done,idx];
+  save(st);render();
+}
+
+function resetSession(){st.done=[];save(st);render();}
+
+function setFinisher(mode){
+  st.fm=mode;st.done=[];save(st);render();
+}
+
+function openSettings(){renderRepEditors();document.getElementById('settings-overlay').classList.add('show');}
+function closeSettings(){document.getElementById('settings-overlay').classList.remove('show');}
+
+function openProg(){
+  const opts=[
+    {label:'Facile',badge:'+2',delta:2,sub:`traction ×${st.reps.traction+2} · dips ×${st.reps.dips+2} · pompes ×${st.reps.pompes+10}`},
+    {label:'Normale',badge:'+1',delta:1,sub:`traction ×${st.reps.traction+1} · dips ×${st.reps.dips+1} · pompes ×${st.reps.pompes+5}`},
+    {label:'Dure',badge:'=',delta:0,sub:`traction ×${st.reps.traction} · dips ×${st.reps.dips} · pompes ×${st.reps.pompes}`},
+  ];
+  document.getElementById('prog-btns').innerHTML=opts.map(o=>`
+    <div class="prog-opt" onclick="nextWeek(${o.delta})">
+      <div><div class="po-label">${o.label}</div><div class="po-sub">${o.sub}</div></div>
+      <div class="po-badge">${o.badge}</div>
+    </div>`).join('');
+  document.getElementById('prog-overlay').classList.add('show');
+}
+function closeProg(){document.getElementById('prog-overlay').classList.remove('show');}
+
+function nextWeek(delta){
+  st.week++;
+  st.reps.traction+=delta*STEPS.traction;
+  st.reps.dips+=delta*STEPS.dips;
+  st.reps.australian+=delta*STEPS.australian;
+  st.reps.pompes+=delta*(delta===2?STEPS.pompes*2:STEPS.pompes);
+  st.done=[];save(st);
+  closeProg();closeSettings();render();
+}
+
+function changeWeek(delta){
+  if(st.week+delta<1)return;
+  st.week+=delta;
+  if(delta<0){
+    st.reps.traction=Math.max(BASE.traction,st.reps.traction-STEPS.traction);
+    st.reps.dips=Math.max(BASE.dips,st.reps.dips-STEPS.dips);
+    st.reps.australian=Math.max(BASE.australian,st.reps.australian-STEPS.australian);
+    st.reps.pompes=Math.max(BASE.pompes,st.reps.pompes-STEPS.pompes);
+  }
+  st.done=[];save(st);render();renderRepEditors();
+}
+
+function switchMode(m){
+  document.getElementById('view-45').style.display=m==='45'?'block':'none';
+  document.getElementById('view-30').style.display=m==='30'?'block':'none';
+  document.querySelectorAll('.tog').forEach((b,i)=>b.classList.toggle('active',(i===0&&m==='45')||(i===1&&m==='30')));
+}
+
+render();
+</script>
+</body>
+</html>
